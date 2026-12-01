@@ -19,6 +19,7 @@
 #[macro_use]
 extern crate alloc;
 
+mod boot_info;
 mod client_id;
 mod command;
 mod config;
@@ -34,7 +35,9 @@ use alloc::boxed::Box;
 use alloc::collections::vec_deque::VecDeque;
 use alloc::vec::Vec;
 use client_id::ClientId;
-use log::info;
+use kmr_wire::keymint::ErrorCode;
+use kmr_wire::{AsCborValue, KeyMintOperation, PerformOpReq, PerformOpResponse};
+use log::{info, warn};
 use optee_utee::prelude::*;
 use optee_utee::{Error, ErrorKind, Result};
 use spin::Mutex;
@@ -214,12 +217,32 @@ fn handle_ipc_request(
     }
 
     let req = optee_ta_common::read_input(input, KEYMINT_MAX_BUFFER_LENGTH)?;
-    let resp = keymint_ta().lock().0.process(&req);
+    let mut ta = keymint_ta().lock();
+    // A single atomic load after the first request.
+    boot_info::load(&mut ta.0);
+    let resp = if is_set_boot_info(&req) {
+        // Only the boot info PTA sets the Root of Trust.
+        warn!("rejecting SetBootInfo from the normal world");
+        PerformOpResponse { error_code: ErrorCode::Unimplemented as i32, rsp: None }
+            .into_vec()
+            .map_err(|_| Error::new(ErrorKind::Generic))?
+    } else {
+        ta.0.process(&req)
+    };
+    drop(ta);
     keymint_ctx.ipc_resp = Some(VecDeque::from(
         kmr_ta::split_rsp(resp.as_slice(), KEYMINT_MAX_MESSAGE_CONTENT_SIZE)
             .map_err(|_| Error::new(ErrorKind::Generic))?,
     ));
     Ok(())
+}
+
+fn is_set_boot_info(req: &[u8]) -> bool {
+    match PerformOpReq::from_slice(req) {
+        Ok(op_req) => op_req.code() == KeyMintOperation::SetBootInfo,
+        // Not a valid request: process() answers ENCODING_ERROR.
+        Err(_) => false,
+    }
 }
 
 fn handle_ipc_response(
