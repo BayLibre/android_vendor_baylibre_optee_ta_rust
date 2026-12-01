@@ -73,7 +73,7 @@ fn keymint_ta() -> &'static Mutex<SingleThreadedTa> {
             kmr_ta::RpcInfo::V3(kmr_ta::RpcInfoV3 {
                 author_name: "Google",
                 unique_id: "TEE KeyMint TA",
-                fused: false,
+                fused: rpc::is_fused(),
                 supported_num_of_keys_in_csr: kmr_wire::rpc::MINIMUM_SUPPORTED_KEYS_IN_CSR,
             }),
             kmr_common::crypto::Implementation {

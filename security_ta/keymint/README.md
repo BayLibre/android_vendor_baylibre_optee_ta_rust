@@ -155,7 +155,7 @@ wipe those arrays on return.
 | `RetrieveKeyMaterial` | Root KEK and KAK derived from the hardware unique key via `PTA_SYSTEM_DERIVE_TA_UNIQUE_KEY` (`src/keys.rs`). The agreed HMAC key is kept by kmr-ta |
 | `RetrieveCertSigningInfo` | Not provided: attestation needs an attestation key from the caller (RKP), otherwise it fails with `ATTESTATION_KEYS_NOT_PROVISIONED` |
 | `RetrieveAttestationIds` | OP-TEE secure storage (`TEE_STORAGE_PRIVATE_REE`), object `AttestationIds_1`, see [Attestation IDs](#attestation-ids) |
-| `RetrieveRpcArtifacts` | HBK derived from the hardware unique key. No DICE chain, so RKP is not available (`src/rpc.rs`) |
+| `RetrieveRpcArtifacts` | HBK derived from the hardware unique key. DICE chain, ES256 leaf key signature and `fused` from the DICE PTA, see [DICE PTA](#dice-pta) (`src/rpc.rs`) |
 | `SecureDeletionSecretManager` | OP-TEE secure storage (`TEE_STORAGE_PRIVATE_REE`), object `SecureDeletionSecrets_1` |
 | `BootloaderStatus` | `BootloaderDone` |
 | `StorageKeyWrapper` | Not provided |
@@ -244,6 +244,22 @@ It must be a string: `soong_config_set_bool` stores `false` as empty, which
 `local_optee_extra_ta_flags`, or, with an older `aosp_optee.mk` that does not
 support it, by adding it to `OPTEE_EXTRA_TA_FLAGS` for the file that
 `aosp_optee.mk` builds for this TA only (`$(TA_TMP_FILE)`).
+
+### DICE PTA
+
+RKP needs a DICE chain rooted in the device's UDS, and a signature with the
+leaf key that the chain certifies. The TA gets them, and `fused`, from the
+DICE PTA of OP-TEE, whose interface is `pta_dice.h` (UUID
+`1141f412-0814-4776-be17-2a13e88602de`, mirrored in `src/rpc.rs`):
+
+| Command | Use |
+|---------|-----|
+| `GET_CHAIN` (0) | `DiceCertChain` of the CSR, passed on unchanged; `UdsCerts` is empty |
+| `SIGN` (1) | `sign_data()`: ES256 signature, r \|\| s, over the COSE `Sig_structure` |
+| `GET_LIFECYCLE` (2) | `fused`, read once, when KeyMint is first used |
+
+Without the PTA, or while it cannot provide a chain, RKP fails and `fused`
+is `false`; the rest of KeyMint is not affected.
 
 ## Build
 
@@ -338,8 +354,8 @@ unchanged.
    file and provision new IDs. They need RPMB backed storage. Any client of
    the TA can provision a device that has no IDs yet.
 3. **Attestation**: there is no factory attestation key
-   (`RetrieveCertSigningInfo`), so the device is RKP-only, and no DICE chain
-   until the DICE PTA is available, so RKP cannot provision it:
+   (`RetrieveCertSigningInfo`), so the device is RKP-only, and RKP needs the
+   DICE PTA (see [DICE PTA](#dice-pta)): without it,
    `generateCertificateRequest` fails, and `fused` is `false`. Key
    attestation then works only with an attestation key provided by the
    caller, and fails with `ATTESTATION_KEYS_NOT_PROVISIONED` otherwise.
