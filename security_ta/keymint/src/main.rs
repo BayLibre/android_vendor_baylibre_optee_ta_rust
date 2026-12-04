@@ -61,7 +61,7 @@ fn keymint_ta() -> &'static Mutex<SingleThreadedTa> {
         // Allow the HAL to select KeyMint V4 or V5, as done by the Trusty KeyMint TA
         let ta = kmr_ta::KeyMintTa::new_allowing_versions(
             kmr_ta::HardwareInfo {
-                version_number: 4,
+                version_number: 5,
                 security_level: kmr_common::wire::keymint::SecurityLevel::TrustedEnvironment,
                 impl_name: "TEE KeyMint in Rust",
                 author_name: "BayLibre",
@@ -85,8 +85,8 @@ fn keymint_ta() -> &'static Mutex<SingleThreadedTa> {
                 ckdf: Box::new(crypto::mac::AesCmac),
                 hkdf: Box::new(crypto::mac::Hmac),
                 sha256: Box::new(crypto::sha::Sha256),
-                // ML-DSA (KeyMint V5) is not supported
-                mldsa: Box::new(kmr_common::crypto::NoOpMlDsa),
+                // OP-TEE 4.11 has no GlobalPlatform ML-DSA operation.
+                mldsa: Box::new(crypto::mldsa::MlDsa),
             },
             kmr_ta::device::Implementation {
                 keys: Box::new(keys::Keys),
