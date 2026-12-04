@@ -135,6 +135,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "document-features"
+version = "0.2.12"
+dependencies = [
+ "litrs",
+]
+
+[[package]]
 name = "ed25519"
 version = "2.2.3"
 dependencies = [
@@ -259,8 +266,29 @@ name = "libc_alloc"
 version = "1.0.7"
 
 [[package]]
+name = "litrs"
+version = "1.0.0"
+
+[[package]]
 name = "log"
 version = "0.4.29"
+
+[[package]]
+name = "num_enum"
+version = "0.7.5"
+dependencies = [
+ "num_enum_derive",
+ "rustversion",
+]
+
+[[package]]
+name = "num_enum_derive"
+version = "0.7.5"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
 
 [[package]]
 name = "optee-ipc-ta"
@@ -289,21 +317,22 @@ dependencies = [
 
 [[package]]
 name = "optee-utee"
-version = "0.7.0"
+version = "0.10.0"
 dependencies = [
  "bitflags",
+ "document-features",
  "hex",
  "libc_alloc",
+ "num_enum",
  "optee-utee-macros",
  "optee-utee-sys",
- "rustc_version",
- "strum_macros",
+ "strum",
  "uuid",
 ]
 
 [[package]]
 name = "optee-utee-macros"
-version = "0.7.0"
+version = "0.10.0"
 dependencies = [
  "quote",
  "syn",
@@ -311,7 +340,10 @@ dependencies = [
 
 [[package]]
 name = "optee-utee-sys"
-version = "0.7.0"
+version = "0.10.0"
+dependencies = [
+ "document-features",
+]
 
 [[package]]
 name = "pkcs1"
@@ -354,6 +386,10 @@ version = "0.4.1"
 dependencies = [
  "semver",
 ]
+
+[[package]]
+name = "rustversion"
+version = "1.0.22"
 
 [[package]]
 name = "sec1"
@@ -417,6 +453,13 @@ version = "0.7.3"
 dependencies = [
  "base64ct",
  "der",
+]
+
+[[package]]
+name = "strum"
+version = "0.28.0"
+dependencies = [
+ "strum_macros",
 ]
 
 [[package]]
