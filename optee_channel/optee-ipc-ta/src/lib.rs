@@ -100,10 +100,12 @@ impl<'a> Param<'a> {
 pub struct Params<'a>(pub Param<'a>, pub Param<'a>, pub Param<'a>, pub Param<'a>);
 
 fn param_types(params: &Params) -> u32 {
-    (params.0.param_type as u32 & 0xf)
-        | ((params.1.param_type as u32 & 0xf) << 4)
-        | ((params.2.param_type as u32 & 0xf) << 8)
-        | ((params.3.param_type as u32 & 0xf) << 12)
+    optee_utee_sys::TEE_PARAM_TYPES(
+        params.0.param_type.into(),
+        params.1.param_type.into(),
+        params.2.param_type.into(),
+        params.3.param_type.into(),
+    )
 }
 
 /// Open a session to a TA or PTA identified by `uuid`.

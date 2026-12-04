@@ -405,7 +405,7 @@ impl crypto::AccumulatingOperation for EcAgreeOperation {
                     secret_size_in_bits,
                 )
                 .map_err(Error::kmerr)?;
-                let op = DeriveKey::allocate(
+                let mut op = DeriveKey::allocate(
                     AlgorithmId::EcDhDeriveSharedSecret,
                     crypto::ec::curve_to_key_size(curve.into()).0 as usize,
                 )
@@ -484,7 +484,7 @@ impl crypto::AccumulatingOperation for EcDsaSignOperation {
             TransientObjectType::EcdsaKeypair,
         )?;
 
-        let cipher = Asymmetric::allocate(
+        let mut cipher = Asymmetric::allocate(
             self.algid,
             OperationMode::Sign,
             crypto::ec::curve_to_key_size(curve).0 as usize,
@@ -530,7 +530,7 @@ impl crypto::AccumulatingOperation for EcDsaSignDigestOperation {
             TransientObjectType::EcdsaKeypair,
         )?;
 
-        let cipher = Asymmetric::allocate(
+        let mut cipher = Asymmetric::allocate(
             self.algid,
             OperationMode::Sign,
             crypto::ec::curve_to_key_size(curve).0 as usize,

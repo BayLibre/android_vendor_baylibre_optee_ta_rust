@@ -20,5 +20,5 @@ edition = "2021"
 
 [dependencies]
 log = "0.4"
-optee-utee = { path = "../../../../../external/rust/teaclave-trustzone-sdk/optee-utee", default-features = false }
-optee-utee-sys = { path = "../../../../../external/rust/teaclave-trustzone-sdk/optee-utee/optee-utee-sys", default-features = false }
+optee-utee = { path = "../../../../../external/rust/teaclave-trustzone-sdk/crates/optee-utee", default-features = false }
+optee-utee-sys = { path = "../../../../../external/rust/teaclave-trustzone-sdk/crates/optee-utee-sys", default-features = false }

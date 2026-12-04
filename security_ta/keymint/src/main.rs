@@ -34,10 +34,9 @@ use alloc::boxed::Box;
 use alloc::collections::vec_deque::VecDeque;
 use alloc::vec::Vec;
 use client_id::ClientId;
-use core::ffi::c_void;
 use log::info;
 use optee_utee::{ta_close_session, ta_create, ta_destroy, ta_invoke_command, ta_open_session};
-use optee_utee::{Error, ErrorKind, Parameters, Result};
+use optee_utee::{Error, ErrorKind, ParametersAny, Result};
 use spin::Mutex;
 use spin::Once;
 
@@ -162,7 +161,7 @@ fn create() -> Result<()> {
 }
 
 #[ta_open_session]
-fn open_session(_params: &mut Parameters, _sess_ctx: &mut SessionContext) -> Result<()> {
+fn open_session(_params: &mut ParametersAny<'_>, _sess_ctx: &mut SessionContext) -> Result<()> {
     info!("Keymint TA connected");
     Ok(())
 }
@@ -181,7 +180,7 @@ fn destroy() {
 fn invoke_command(
     sess_ctx: &mut SessionContext,
     cmd_id: u32,
-    params: &mut Parameters,
+    params: &mut ParametersAny<'_>,
 ) -> Result<()> {
     match cmd_id {
         command::GET_AUTH_TOKEN_KEY => handle_authtoken_key_request(sess_ctx, params),
@@ -192,13 +191,13 @@ fn invoke_command(
     }
 }
 
-fn handle_ipc_request(keymint_ctx: &mut SessionContext, params: &mut Parameters) -> Result<()> {
+fn handle_ipc_request(keymint_ctx: &mut SessionContext, params: &mut ParametersAny<'_>) -> Result<()> {
     if keymint_ctx.ipc_resp.is_some() {
         // The response of the previous IPC has not been cleared.
         return Err(Error::new(ErrorKind::Busy));
     }
 
-    let req = optee_ta_common::read_input(&mut params.0, KEYMINT_MAX_BUFFER_LENGTH)?;
+    let req = optee_ta_common::read_input(&params.0, KEYMINT_MAX_BUFFER_LENGTH)?;
     let resp = keymint_ta().lock().0.process(&req);
     keymint_ctx.ipc_resp = Some(VecDeque::from(
         kmr_ta::split_rsp(resp.as_slice(), KEYMINT_MAX_MESSAGE_CONTENT_SIZE)
@@ -207,7 +206,7 @@ fn handle_ipc_request(keymint_ctx: &mut SessionContext, params: &mut Parameters)
     Ok(())
 }
 
-fn handle_ipc_response(keymint_ctx: &mut SessionContext, params: &mut Parameters) -> Result<()> {
+fn handle_ipc_response(keymint_ctx: &mut SessionContext, params: &mut ParametersAny<'_>) -> Result<()> {
     // No outstanding response.
     if keymint_ctx.ipc_resp.is_none() {
         return Err(Error::new(ErrorKind::NoData));
@@ -243,10 +242,10 @@ fn client_is_gatekeeper_ta() -> bool {
 
 /// Provision the attestation IDs, once: fails with `AccessConflict` if they
 /// were already provisioned.
-fn handle_set_attestation_ids(params: &mut Parameters) -> Result<()> {
+fn handle_set_attestation_ids(params: &mut ParametersAny<'_>) -> Result<()> {
     use kmr_common::wire::{AsCborValue, SetAttestationIdsRequest};
 
-    let req = optee_ta_common::read_input(&mut params.0, KEYMINT_MAX_BUFFER_LENGTH)?;
+    let req = optee_ta_common::read_input(&params.0, KEYMINT_MAX_BUFFER_LENGTH)?;
     let req = SetAttestationIdsRequest::from_slice(&req)
         .map_err(|_| Error::new(ErrorKind::BadParameters))?;
     storage::attest_ids::provision(req.ids)
@@ -254,7 +253,7 @@ fn handle_set_attestation_ids(params: &mut Parameters) -> Result<()> {
 
 fn handle_authtoken_key_request(
     _keymint_ctx: &mut SessionContext,
-    params: &mut Parameters,
+    params: &mut ParametersAny<'_>,
 ) -> Result<()> {
     if !client_is_gatekeeper_ta() {
         return Err(Error::new(ErrorKind::AccessDenied));
