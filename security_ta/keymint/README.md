@@ -12,7 +12,7 @@ device-specific trait implementations required by `kmr-ta`.
 `system/keymint/README.md`.
 
 - **UUID**: `dba51a17-0563-11e7-93b1-6fa7b0071a51`
-- **KeyMint version**: 4 (`HardwareInfo::version_number`)
+- **KeyMint version**: 5 (`HardwareInfo::version_number`)
 - **Security level**: `TrustedEnvironment`
 - **RPC**: `RpcInfo::V3`
 - **HAL**: `hardware/baylibre/optee_hal_rust/keymint`
@@ -35,7 +35,8 @@ offline in the AOSP tree with the prebuilt toolchains, to work with the HALs of
 | `src/command.rs` | Command IDs |
 | `src/config.rs` | TA header and properties (UUID, flags, stack/heap size), through `ta_config!` |
 | `src/client_id.rs` | Identifies the calling client (used to authenticate the Gatekeeper TA) |
-| `src/crypto/` | `kmr_common::crypto` trait implementations on top of the GP TEE Internal Core API |
+| `src/crypto/` | `kmr_common::crypto` trait implementations on top of the GP TEE Internal Core API, with BoringSSL for ML-DSA |
+| `mldsa/` | BoringSSL adapter and build rules for the KeyMint TA |
 | `src/keys.rs` | Root keys, derived from the hardware unique key |
 | `src/rpc.rs` | RKP artefacts (see [Limitations](#limitations)) |
 | `src/storage/sdsm.rs` | Secure deletion secret manager (rollback-resistant keys) |
@@ -72,8 +73,7 @@ OP-TEE runs TA entry points sequentially, even across sessions, so the global
 `KeyMintTa` is kept in a `spin::Once<Mutex<_>>` behind a `Send` wrapper.
 
 `KeyMintTa` is created with `new_allowing_versions()` and accepts the V4 and V5
-HAL versions, as the Trusty KeyMint TA does. The HAL only implements V4, and
-ML-DSA (V5) is not supported (`NoOpMlDsa`).
+HAL versions, as the Trusty KeyMint TA does. ML-DSA is available with V5.
 
 ## Commands
 
@@ -120,8 +120,8 @@ is derived from the hardware unique key (`"KeymintKeyAgreementKey"`).
 
 ### Cryptographic Abstractions
 
-All `kmr_common::crypto` traits are implemented with OP-TEE's GP TEE Internal
-Core API (`optee-utee`), no BoringSSL:
+The `kmr_common::crypto` implementations use OP-TEE's GP TEE Internal
+Core API (`optee-utee`) and, for ML-DSA, AOSP BoringSSL.
 
 | Trait | Implementation |
 |-------|----------------|
@@ -135,7 +135,16 @@ Core API (`optee-utee`), no BoringSSL:
 | `Rsa` | Key generation, signing, decryption |
 | `Ec` | NIST P-224/256/384/521, Ed25519, X25519 (key encoding via the `sec1`/`pkcs8` crates, Ed25519 signing and public key recomputation via `ed25519-dalek`, X25519 public key recomputation via `x25519-dalek`). ECDH peer points are checked to be on the curve with the GP arithmetic API (`crypto/nist_point.rs`) |
 | `Sha256` | SHA-256 |
-| `MlDsa` | Not supported (`NoOpMlDsa`) |
+| `MlDsa` | ML-DSA-65 and ML-DSA-87 using the BoringSSL revision in `external/boringssl` |
+
+ML-DSA keyblobs contain a 32-byte seed. Each signing operation expands the
+private key, absorbs message fragments into its prehash state and signs the
+64-byte message representative at finish. BoringSSL obtains signing randomness
+from `TEE_GenerateRandom`. The backend wipes its owned seed after expansion
+and frees the expanded key and prehash state with `OPENSSL_free`.
+The AOSP key expansion also uses temporary seed arrays on the TA stack.
+Their lifetime follows BoringSSL’s implementation, which does not explicitly
+wipe those arrays on return.
 
 ### Device Abstractions
 
@@ -197,6 +206,9 @@ with the other TA. It:
    AOSP clang and the prebuilt host glibc sysroot.
 2. Strips the ELF with `llvm-objcopy` and signs it with the dev kit
    `sign_encrypt.py`.
+
+For ML-DSA, AOSP Clang compiles the BoringSSL ML-DSA and Keccak code, the
+required runtime and the TA adapter into a static archive linked into the TA.
 
 ```bash
 m dba51a17-0563-11e7-93b1-6fa7b0071a51.ta
