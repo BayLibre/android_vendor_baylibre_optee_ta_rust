@@ -17,6 +17,7 @@ use crate::error::Error;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use kmr_common::{crypto, km_err, vec_try, FallibleAllocExt};
+use subtle::{ConstantTimeEq, ConstantTimeLess};
 
 pub struct AE {
     tag_len: usize,
@@ -257,26 +258,21 @@ impl Pkcs7DecryptOperation {
         Self { inner: BufferedOperation::new(1, block_size, BlockCipher::Block(cipher)) }
     }
 
-    fn validate_padding(&self, data: &mut Vec<u8>) -> Result<usize, kmr_common::Error> {
-        let output_len = data.len();
-        if output_len < 1 {
-            return Err(km_err!(InvalidInputLength, "Input too short for padding"));
+    fn remove_padding(&self, block: &mut Vec<u8>) -> Result<(), kmr_common::Error> {
+        if block.len() != self.inner.block_size() {
+            return Err(km_err!(InvalidInputLength, "Expected one final block"));
         }
 
-        let padding_len = data[output_len - 1] as usize;
-        if padding_len == 0 || padding_len > self.inner.block_size() {
-            return Err(km_err!(InvalidArgument, "Invalid padding length {}", padding_len));
+        let padding = block[block.len() - 1];
+        let mut valid = 0u8.ct_lt(&padding) & !(block.len() as u8).ct_lt(&padding);
+        for (i, byte) in block.iter().rev().enumerate() {
+            valid &= !(i as u8).ct_lt(&padding) | byte.ct_eq(&padding);
         }
-
-        let unpadded_len = output_len - padding_len;
-        let mut padding: Vec<_> = data.drain(unpadded_len..).collect();
-        padding.retain(|&x| x == padding_len as u8);
-
-        if padding.len() != padding_len {
-            return Err(km_err!(InvalidArgument, "Invalid padding"));
+        if !bool::from(valid) {
+            return Err(km_err!(InvalidArgument, "Invalid PKCS7 padding"));
         }
-
-        Ok(unpadded_len)
+        block.truncate(block.len() - usize::from(padding));
+        Ok(())
     }
 }
 
@@ -300,7 +296,7 @@ impl crypto::EmittingOperation for Pkcs7DecryptOperation {
             .map_err(Error::kmerr)?;
 
         output.truncate(len);
-        self.validate_padding(&mut output)?;
+        self.remove_padding(&mut output)?;
         Ok(output)
     }
 }

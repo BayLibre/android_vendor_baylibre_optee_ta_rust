@@ -505,6 +505,7 @@ dependencies = [
  "pkcs8",
  "sec1",
  "spin",
+ "subtle",
  "typenum",
  "x25519-dalek",
  "zeroize",
