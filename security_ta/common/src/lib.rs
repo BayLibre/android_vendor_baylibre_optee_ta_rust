@@ -171,7 +171,7 @@ macro_rules! ta_config {
 
         // Properties
         #[no_mangle]
-        pub static ta_props: [$crate::__sys::user_ta_property; 8] = [
+        pub static ta_props: [$crate::__sys::user_ta_property; 9] = [
             // Flags
             $crate::__sys::user_ta_property {
                 name: $crate::__sys::TA_PROP_STR_SINGLE_INSTANCE,
@@ -183,6 +183,13 @@ macro_rules! ta_config {
                 name: $crate::__sys::TA_PROP_STR_MULTI_SESSION,
                 prop_type: $crate::__sys::user_ta_prop_type::USER_TA_PROP_TYPE_BOOL,
                 value: &(FLAGS & $crate::__sys::TA_FLAG_MULTI_SESSION != 0) as *const bool as _,
+            },
+            $crate::__sys::user_ta_property {
+                // SDK 0.10 uses the gpd.ta prefix for this OP-TEE property.
+                name: c"optee.ta.instanceKeepCrashed".as_ptr() as _,
+                prop_type: $crate::__sys::user_ta_prop_type::USER_TA_PROP_TYPE_BOOL,
+                value: &(FLAGS & $crate::__sys::TA_FLAG_INSTANCE_KEEP_CRASHED != 0) as *const bool
+                    as _,
             },
             // Memory
             $crate::__sys::user_ta_property {
