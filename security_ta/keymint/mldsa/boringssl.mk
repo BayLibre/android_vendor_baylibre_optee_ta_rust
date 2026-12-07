@@ -13,6 +13,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+include $(TA_DEV_KIT_DIR)/mk/conf.mk
+
 # The TA uses the AOSP musl and libc++ headers for freestanding C++.
 # All linked code runs against the OP-TEE runtime.
 BSSL_SRC := $(ANDROID_ROOT)/external/boringssl/src
@@ -22,6 +24,7 @@ ML_OUT := $(KEYMINT_MLDSA_LIB_DIR)
 ML_CC := env -u CCC_OVERRIDE_OPTIONS $(OPTEE_CLANG_COMPILER_PATH)clang
 ML_CXX := env -u CCC_OVERRIDE_OPTIONS $(OPTEE_CLANG_COMPILER_PATH)clang++
 ML_FLAGS := --target=aarch64-unknown-linux-musl --sysroot=$(ANDROID_ROOT)/prebuilts/build-tools/sysroots/aarch64-unknown-linux-musl \
+    $(filter -fstack-protector% -fno-stack-protector -mbranch-protection=% -mstrict-align -mno-outline-atomics,$(ta_arm64-platform-cflags)) \
     -Os -fPIC -ffunction-sections -fdata-sections -fvisibility=hidden -MMD -MP \
     -DOPENSSL_NO_ASM -DOPENSSL_STATIC_ARMCAP -DNDEBUG -I$(BSSL_SRC)/include -I$(BSSL_SRC)
 ML_CXXFLAGS := $(ML_FLAGS) -std=c++17 -nostdinc++ -fno-exceptions -fno-rtti \
@@ -50,5 +53,5 @@ $(ML_OUT)/signer65.o $(ML_OUT)/signer87.o: $(ML_OUT)/signer%.o: mldsa/signer.c
 	@mkdir -p $(@D)
 	$(ML_CC) $(ML_FLAGS) -DMLDSA_VARIANT=$* -c $< -o $@
 
-$(ML_OBJS): mldsa/boringssl.mk
+$(ML_OBJS): mldsa/boringssl.mk $(TA_DEV_KIT_DIR)/mk/conf.mk
 -include $(wildcard $(ML_OBJS:.o=.d))
