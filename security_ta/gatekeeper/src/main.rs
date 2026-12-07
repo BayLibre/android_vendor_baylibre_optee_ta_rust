@@ -34,10 +34,7 @@ use gk_ta::GatekeeperTa;
 use gk_wire::{ApiStatus, PerformOpReq, PerformOpResponse};
 use hal_wire::AsCborValue;
 use log::{info, warn};
-use optee_utee::{
-    ta_close_session, ta_create, ta_destroy, ta_invoke_command, ta_open_session,
-};
-use optee_utee::deprecated::Parameters;
+use optee_utee::prelude::*;
 use optee_utee::{Error, ErrorKind, Result};
 use spin::Mutex;
 use spin::Once;
@@ -133,7 +130,7 @@ fn create() -> Result<()> {
 }
 
 #[ta_open_session]
-fn open_session(_params: &mut Parameters, _sess_ctx: &mut SessionContext) -> Result<()> {
+fn open_session(_params: &mut ParametersNone, _sess_ctx: &mut SessionContext) -> Result<()> {
     info!("Gatekeeper TA connected");
     Ok(())
 }
@@ -152,10 +149,15 @@ fn destroy() {
 fn invoke_command(
     _sess_ctx: &mut SessionContext,
     cmd_id: u32,
-    params: &mut Parameters,
+    (input, output, _, _): &mut (
+        ParameterMemrefInput<'_>,
+        ParameterMemrefOutput<'_>,
+        ParameterNone,
+        ParameterNone,
+    ),
 ) -> Result<()> {
     match cmd_id {
-        command::PROCESS => handle_gk_request(params),
+        command::PROCESS => handle_gk_request(input, output),
         _ => Err(Error::new(ErrorKind::NotSupported)),
     }
 }
@@ -175,13 +177,14 @@ fn is_verify_without_auth_key(req_data: &[u8]) -> bool {
     true
 }
 
-fn handle_gk_request(params: &mut Parameters) -> Result<()> {
-    // Serialized request in param[0] (MEMREF_INPUT).
-    let req_data = optee_ta_common::read_input(&mut params.0, GK_MAX_BUFFER_LENGTH)?;
+fn handle_gk_request(
+    input: &ParameterMemrefInput<'_>,
+    output: &mut ParameterMemrefOutput<'_>,
+) -> Result<()> {
+    let req_data = optee_ta_common::read_input(input, GK_MAX_BUFFER_LENGTH)?;
 
-    // Check param[1] (MEMREF_OUTPUT) and its size before processing: a verify
-    // updates the failure record, which must not happen without a response.
-    optee_ta_common::check_output(&mut params.1, GK_MAX_MESSAGE_CONTENT_SIZE)?;
+    // A verify updates the failure record, so check the output capacity first.
+    optee_ta_common::check_output(output, GK_MAX_MESSAGE_CONTENT_SIZE)?;
 
     let resp = if is_verify_without_auth_key(&req_data) {
         PerformOpResponse::Err(ApiStatus::GeneralFailure as i32)
@@ -191,6 +194,5 @@ fn handle_gk_request(params: &mut Parameters) -> Result<()> {
         gatekeeper_ta().lock().0.process(&req_data)
     };
 
-    // Serialized response in param[1].
-    optee_ta_common::write_output(&mut params.1, &resp)
+    output.set_output(&resp)
 }
