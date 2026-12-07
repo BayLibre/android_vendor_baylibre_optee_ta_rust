@@ -29,7 +29,6 @@ mod storage;
 mod stubs;
 
 use alloc::boxed::Box;
-use core::ffi::c_void;
 use gk_ta::traits::Implementation;
 use gk_ta::GatekeeperTa;
 use gk_wire::{ApiStatus, PerformOpReq, PerformOpResponse};
@@ -38,7 +37,8 @@ use log::{info, warn};
 use optee_utee::{
     ta_close_session, ta_create, ta_destroy, ta_invoke_command, ta_open_session,
 };
-use optee_utee::{Error, ErrorKind, Parameters, Result};
+use optee_utee::deprecated::Parameters;
+use optee_utee::{Error, ErrorKind, Result};
 use spin::Mutex;
 use spin::Once;
 

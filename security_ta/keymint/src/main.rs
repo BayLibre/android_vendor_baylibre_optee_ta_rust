@@ -34,10 +34,10 @@ use alloc::boxed::Box;
 use alloc::collections::vec_deque::VecDeque;
 use alloc::vec::Vec;
 use client_id::ClientId;
-use core::ffi::c_void;
 use log::info;
 use optee_utee::{ta_close_session, ta_create, ta_destroy, ta_invoke_command, ta_open_session};
-use optee_utee::{Error, ErrorKind, Parameters, Result};
+use optee_utee::deprecated::Parameters;
+use optee_utee::{Error, ErrorKind, Result};
 use spin::Mutex;
 use spin::Once;
 

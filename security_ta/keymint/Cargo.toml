@@ -38,8 +38,8 @@ log = "0.4"
 optee-ipc-ta = { path = "../../optee_channel/optee-ipc-ta" }
 optee-logger-ta = { path = "../../optee_channel/optee-logger-ta" }
 optee-ta-common = { path = "../common" }
-optee-utee = { path = "../../../../../external/rust/teaclave-trustzone-sdk/optee-utee", default-features = false }
-optee-utee-sys = { path = "../../../../../external/rust/teaclave-trustzone-sdk/optee-utee/optee-utee-sys", default-features = false }
+optee-utee = { path = "../../../../../external/rust/teaclave-trustzone-sdk/crates/optee-utee", default-features = false }
+optee-utee-sys = { path = "../../../../../external/rust/teaclave-trustzone-sdk/crates/optee-utee-sys", default-features = false }
 pkcs1 = { version = "^0.7.5", features = ["alloc", "pkcs8"] }
 pkcs8 = "^0.10.2"
 sec1 = { version = "0.7.3", features = ["alloc", "der", "pkcs8", "point"] }
@@ -87,17 +87,22 @@ ciborium-ll = { path = "../../../../../external/rust/android-crates-io/crates/ci
 coset = { path = "../../../../../external/rust/android-crates-io/crates/coset" }
 der = { path = "../../../../../external/rust/android-crates-io/crates/der" }
 der_derive = { path = "../../../../../external/rust/android-crates-io/crates/der_derive" }
+document-features = { path = "../../../../../external/rust/android-crates-io/crates/document-features" }
 enumn = { path = "../../../../../external/rust/android-crates-io/crates/enumn" }
 flagset = { path = "../../../../../external/rust/android-crates-io/crates/flagset" }
 half = { path = "../../../../../external/rust/android-crates-io/crates/half" }
 heck = { path = "../../../../../external/rust/android-crates-io/crates/heck" }
 hex = { path = "../../../../../external/rust/android-crates-io/crates/hex" }
 libc = { path = "../../../../../external/rust/android-crates-io/crates/libc" }
+litrs = { path = "../../../../../external/rust/android-crates-io/crates/litrs" }
 log = { path = "../../../../../external/rust/android-crates-io/crates/log" }
+num_enum = { path = "../../../../../external/rust/android-crates-io/crates/num_enum" }
+num_enum_derive = { path = "../../../../../external/rust/android-crates-io/crates/num_enum_derive" }
 pkcs1 = { path = "../../../../../external/rust/android-crates-io/crates/pkcs1" }
 pkcs8 = { path = "../../../../../external/rust/android-crates-io/crates/pkcs8" }
 proc-macro2 = { path = "../../../../../external/rust/android-crates-io/crates/proc-macro2" }
 quote = { path = "../../../../../external/rust/android-crates-io/crates/quote" }
+rustversion = { path = "../../../../../external/rust/android-crates-io/crates/rustversion" }
 sec1 = { path = "../../../../../external/rust/android-crates-io/crates/sec1" }
 semver = { path = "../../../../../external/rust/android-crates-io/crates/semver" }
 serde = { path = "../../../../../external/rust/android-crates-io/crates/serde" }
@@ -105,6 +110,7 @@ serde_core = { path = "../../../../../external/rust/android-crates-io/crates/ser
 serde_derive = { path = "../../../../../external/rust/android-crates-io/crates/serde_derive" }
 spin = { path = "../../../../../external/rust/android-crates-io/crates/spin" }
 spki = { path = "../../../../../external/rust/android-crates-io/crates/spki" }
+strum = { path = "../../../../../external/rust/android-crates-io/crates/strum" }
 strum_macros = { path = "../../../../../external/rust/android-crates-io/crates/strum_macros" }
 subtle = { path = "../../../../../external/rust/android-crates-io/crates/subtle" }
 syn = { path = "../../../../../external/rust/android-crates-io/crates/syn" }

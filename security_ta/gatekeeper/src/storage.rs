@@ -42,7 +42,7 @@ impl traits::SecureFilesystem for SecureStorage {
     type Iter = alloc::vec::IntoIter<String>;
 
     fn read(&self, filename: &str) -> Result<Vec<u8>, GkError> {
-        let obj = match PersistentObject::open(
+        let mut obj = match PersistentObject::open(
             ObjectStorageConstants::PrivateRee,
             filename.as_bytes(),
             DataFlag::ACCESS_READ,

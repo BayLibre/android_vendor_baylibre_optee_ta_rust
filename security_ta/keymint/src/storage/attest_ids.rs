@@ -71,7 +71,7 @@ fn read() -> Result<Option<AttestationIdInfo>, kmr_common::Error> {
 }
 
 fn read_storage() -> Result<Option<AttestationIdInfo>, kmr_common::Error> {
-    let object = match PersistentObject::open(
+    let mut object = match PersistentObject::open(
         ObjectStorageConstants::PrivateRee,
         ATTESTATION_IDS_FILENAME.as_bytes(),
         DataFlag::ACCESS_READ,
