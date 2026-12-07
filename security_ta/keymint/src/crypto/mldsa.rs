@@ -100,7 +100,13 @@ impl Operation {
         seed: &[u8; 32],
         public: Option<&mut [u8]>,
     ) -> Result<Self, Error> {
-        let out = public.map_or(ptr::null_mut(), |buf| buf.as_mut_ptr());
+        let out = match public {
+            Some(buf) if buf.len() == methods.public_key_bytes => buf.as_mut_ptr(),
+            Some(_) => {
+                return Err(km_err!(InvalidInputLength, "Invalid ML-DSA public key buffer size"))
+            }
+            None => ptr::null_mut(),
+        };
         // SAFETY: the seed has MLDSA_SEED_BYTES bytes and the optional output
         // has public_key_bytes bytes for this variant. Neither pointer escapes.
         let handle = unsafe { (methods.create)(seed.as_ptr(), out) };
