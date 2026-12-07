@@ -282,7 +282,7 @@ impl crypto::AccumulatingOperation for RsaDecryptOperation {
             _ => false,
         };
 
-        let cipher = Asymmetric::allocate(self.algid, OperationMode::Decrypt, self.key.size() * 8)
+        let mut cipher = Asymmetric::allocate(self.algid, OperationMode::Decrypt, self.key.size() * 8)
             .map_err(Error::kmerr)?;
         cipher.set_key(&key).map_err(Error::kmerr)?;
 
@@ -334,7 +334,7 @@ impl crypto::AccumulatingOperation for RsaSignOperation {
     fn finish(self: Box<Self>) -> Result<Vec<u8>, kmr_common::Error> {
         let key = Rsa::get_private_key_from_der(&self.key)?;
 
-        let cipher = Asymmetric::allocate(self.algid, OperationMode::Sign, self.key.size() * 8)
+        let mut cipher = Asymmetric::allocate(self.algid, OperationMode::Sign, self.key.size() * 8)
             .map_err(Error::kmerr)?;
         cipher.set_key(&key).map_err(Error::kmerr)?;
 
@@ -370,7 +370,7 @@ impl crypto::AccumulatingOperation for RsaSignDigestOperation {
         let len = self.digest.do_final(&[], digest.as_mut_slice()).map_err(Error::kmerr)?;
         digest.truncate(len);
 
-        let cipher = Asymmetric::allocate(self.algid, OperationMode::Sign, self.key.size() * 8)
+        let mut cipher = Asymmetric::allocate(self.algid, OperationMode::Sign, self.key.size() * 8)
             .map_err(Error::kmerr)?;
         cipher.set_key(&key).map_err(Error::kmerr)?;
 

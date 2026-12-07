@@ -21,7 +21,8 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 use log::error;
-use optee_utee::{Error, ErrorKind, ParamType, Parameter, Result};
+use optee_utee::deprecated::Parameter;
+use optee_utee::{Error, ErrorKind, ParamType, Result};
 use optee_utee_sys::TEE_UUID;
 
 // Used by ta_config!, so that the TAs do not need to import its types.
