@@ -21,8 +21,10 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 use log::error;
-use optee_utee::deprecated::Parameter;
-use optee_utee::{Error, ErrorKind, ParamType, Result};
+use optee_utee::{
+    Error, ErrorKind, ParameterMemref, ParameterMemrefInput, ParameterMemrefOutput, ParameterMemrefRead,
+    Result,
+};
 use optee_utee_sys::TEE_UUID;
 
 // Used by ta_config!, so that the TAs do not need to import its types.
@@ -81,55 +83,19 @@ pub fn is_secure_time_source() -> bool {
     true
 }
 
-/// Return a copy of the buffer of `param`, which must be a MEMREF_INPUT of at
-/// most `max_len` bytes.
-pub fn read_input(param: &mut Parameter, max_len: usize) -> Result<Vec<u8>> {
-    if param.raw().is_null() || !matches!(param.param_type, ParamType::MemrefInput) {
-        return Err(Error::new(ErrorKind::BadParameters));
-    }
-    // SAFETY: OP-TEE passes a valid TEE_Param, non-null, for a memref parameter.
-    let mut p = unsafe { param.as_memref()? };
-    // SAFETY: p.raw() points into the TEE_Param checked above. An empty
-    // memref can have a null buffer, which buffer() does not accept.
-    if unsafe { (*p.raw()).size } == 0 {
-        return Ok(Vec::new());
-    }
-    if p.buffer().len() > max_len {
+/// Copy the request into TA memory after checking its size.
+pub fn read_input(input: &ParameterMemrefInput<'_>, max_len: usize) -> Result<Vec<u8>> {
+    if input.buffer_len() > max_len {
         return Err(Error::new(ErrorKind::Overflow));
     }
-    Ok(p.buffer().to_vec())
+    Ok(input.read_to_vec())
 }
 
-/// Check that `param` is a MEMREF_OUTPUT of at least `min_len` bytes, before
-/// doing work whose result would be lost otherwise.
-pub fn check_output(param: &mut Parameter, min_len: usize) -> Result<()> {
-    if param.raw().is_null() || !matches!(param.param_type, ParamType::MemrefOutput) {
-        return Err(Error::new(ErrorKind::BadParameters));
-    }
-    // SAFETY: as in read_input().
-    if unsafe { (*param.as_memref()?.raw()).size } < min_len {
+/// Check the output capacity before processing a request.
+pub fn check_output(output: &ParameterMemrefOutput<'_>, min_len: usize) -> Result<()> {
+    if output.buffer_len() < min_len {
         return Err(Error::new(ErrorKind::ShortBuffer));
     }
-    Ok(())
-}
-
-/// Copy `data` to `param`, a MEMREF_OUTPUT, and set its size.
-pub fn write_output(param: &mut Parameter, data: &[u8]) -> Result<()> {
-    check_output(param, 0)?;
-    // SAFETY: OP-TEE passes a valid TEE_Param, non-null, for a memref parameter.
-    let mut p = unsafe { param.as_memref()? };
-    // SAFETY: as in read_input().
-    if unsafe { (*p.raw()).size } == 0 {
-        if !data.is_empty() {
-            return Err(Error::new(ErrorKind::ShortBuffer));
-        }
-        return Ok(());
-    }
-    if data.len() > p.buffer().len() {
-        return Err(Error::new(ErrorKind::ShortBuffer));
-    }
-    p.buffer()[..data.len()].copy_from_slice(data);
-    p.set_updated_size(data.len());
     Ok(())
 }
 
