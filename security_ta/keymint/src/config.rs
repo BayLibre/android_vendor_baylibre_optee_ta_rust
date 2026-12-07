@@ -14,7 +14,10 @@
 // limitations under the License.
 
 use optee_ta_common::KEYMINT_TA_UUID;
-use optee_utee_sys::{TA_FLAG_INSTANCE_KEEP_ALIVE, TA_FLAG_MULTI_SESSION, TA_FLAG_SINGLE_INSTANCE};
+use optee_utee_sys::{
+    TA_FLAG_INSTANCE_KEEP_ALIVE, TA_FLAG_INSTANCE_KEEP_CRASHED, TA_FLAG_MULTI_SESSION,
+    TA_FLAG_SINGLE_INSTANCE,
+};
 
 optee_ta_common::ta_config! {
     uuid: KEYMINT_TA_UUID,
@@ -25,7 +28,9 @@ optee_ta_common::ta_config! {
     // TA_FLAG_INSTANCE_KEEP_ALIVE keeps the instance loaded when its last session
     // closes, e.g. when the HAL restarts. Otherwise the in-memory state of the TA
     // (boot info, ISharedSecret key, DICE artefacts) would be lost.
-    flags: TA_FLAG_SINGLE_INSTANCE | TA_FLAG_MULTI_SESSION | TA_FLAG_INSTANCE_KEEP_ALIVE,
+    // Keep a panicked instance dead until reboot so boot info cannot be set again.
+    flags: TA_FLAG_SINGLE_INSTANCE | TA_FLAG_MULTI_SESSION | TA_FLAG_INSTANCE_KEEP_ALIVE
+        | TA_FLAG_INSTANCE_KEEP_CRASHED,
     // Memory
     stack_size: 128 * 1024, // 128 KB
     heap_size: 3 * 1024 * 1024, // 3 MB
