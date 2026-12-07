@@ -252,7 +252,9 @@ pub struct Pkcs7DecryptOperation {
 
 impl Pkcs7DecryptOperation {
     pub fn new(block_size: usize, cipher: optee_utee::Cipher) -> Self {
-        Self { inner: BufferedOperation::new(block_size, block_size, BlockCipher::Block(cipher)) }
+        // OP-TEE buffers partial blocks. Holding back one byte keeps the
+        // final block for padding validation until the next block starts.
+        Self { inner: BufferedOperation::new(1, block_size, BlockCipher::Block(cipher)) }
     }
 
     fn validate_padding(&self, data: &mut Vec<u8>) -> Result<usize, kmr_common::Error> {
