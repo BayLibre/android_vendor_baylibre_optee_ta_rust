@@ -25,6 +25,7 @@ pub mod des;
 pub mod ec;
 pub mod eq;
 pub mod mac;
+pub mod mldsa;
 pub mod nist_point;
 pub mod operation;
 pub mod rng;
