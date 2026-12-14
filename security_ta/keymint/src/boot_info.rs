@@ -48,10 +48,14 @@ const _: () = assert!(size_of::<PtaBootInfo>() == PTA_BOOT_INFO_SIZE);
 /// rather than when the TA starts: the Gatekeeper TA can start it earlier, and
 /// the first read seals the PTA. Retry on the next request only if the PTA
 /// could not answer.
-pub fn load(ta: &mut KeyMintTa) {
+///
+/// Return whether the PTA has no boot info: OP-TEE has no boot info PTA, or
+/// the bootloader did not set it.
+pub fn load(ta: &mut KeyMintTa) -> bool {
     static LOADED: AtomicBool = AtomicBool::new(false);
+    static NO_BOOT_INFO: AtomicBool = AtomicBool::new(false);
     if LOADED.load(Ordering::Relaxed) {
-        return;
+        return NO_BOOT_INFO.load(Ordering::Relaxed);
     }
     match get() {
         Ok(info) => {
@@ -66,9 +70,12 @@ pub fn load(ta: &mut KeyMintTa) {
                 ErrorKind::ItemNotFound | ErrorKind::AccessDenied | ErrorKind::BadFormat
             );
             LOADED.store(pta_error, Ordering::Relaxed);
+            // Not for the other errors: the PTA may hold boot info.
+            NO_BOOT_INFO.store(matches!(e.kind(), ErrorKind::ItemNotFound), Ordering::Relaxed);
             error!("no boot info from the boot info PTA: {:?}", e);
         }
     }
+    NO_BOOT_INFO.load(Ordering::Relaxed)
 }
 
 /// Get the boot info. The first call seals the PTA, empty if the bootloader

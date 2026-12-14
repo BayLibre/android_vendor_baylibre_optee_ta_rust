@@ -76,7 +76,8 @@ ifeq ($(LOG_FEATURE),)
 $(error Invalid CFG_TEE_TA_LOG_LEVEL: '$(CFG_TEE_TA_LOG_LEVEL)')
 endif
 
-CARGO_FLAGS := --features $(LOG_FEATURE)
+# TA_FEATURES: cargo features that the TA Makefile adds
+CARGO_FLAGS := --features $(LOG_FEATURE) $(addprefix --features ,$(TA_FEATURES))
 ifneq ($(PROFILE),debug)
 CARGO_FLAGS += --release
 endif
