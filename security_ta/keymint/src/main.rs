@@ -219,8 +219,8 @@ fn handle_ipc_request(
     let req = optee_ta_common::read_input(input, KEYMINT_MAX_BUFFER_LENGTH)?;
     let mut ta = keymint_ta().lock();
     // A single atomic load after the first request.
-    boot_info::load(&mut ta.0);
-    let resp = if is_set_boot_info(&req) {
+    let no_pta_boot_info = boot_info::load(&mut ta.0);
+    let resp = if is_set_boot_info(&req) && !(BOOT_INFO_FROM_REE && no_pta_boot_info) {
         // Only the boot info PTA sets the Root of Trust.
         warn!("rejecting SetBootInfo from the normal world");
         PerformOpResponse { error_code: ErrorCode::Unimplemented as i32, rsp: None }
@@ -236,6 +236,11 @@ fn handle_ipc_request(
     ));
     Ok(())
 }
+
+// Whether the TA also takes SetBootInfo from the normal world, set by
+// Android.mk. Only if the boot info PTA has none, so that boot info from the
+// PTA always wins.
+const BOOT_INFO_FROM_REE: bool = cfg!(feature = "boot-info-from-ree");
 
 fn is_set_boot_info(req: &[u8]) -> bool {
     match PerformOpReq::from_slice(req) {

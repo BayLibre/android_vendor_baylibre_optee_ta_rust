@@ -26,6 +26,8 @@ log-warn = []
 log-info = []
 log-debug = []
 log-trace = []
+# Set by the Makefile from CFG_KEYMINT_BOOT_INFO_FROM_REE
+boot-info-from-ree = []
 
 [dependencies]
 der = { version = "^0.7.2", features = ["alloc", "derive"] }
