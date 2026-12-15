@@ -18,4 +18,9 @@
 # Must match Android.mk and KEYMINT_TA_UUID in ../common/src/lib.rs
 UUID := dba51a17-0563-11e7-93b1-6fa7b0071a51
 
+# Set by Android.mk
+ifeq ($(CFG_KEYMINT_BOOT_INFO_FROM_REE),y)
+TA_FEATURES += boot-info-from-ree
+endif
+
 include $(CURDIR)/../common/ta.mk

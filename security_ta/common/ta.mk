@@ -52,6 +52,8 @@ OBJCOPY := $(OPTEE_CLANG_COMPILER_PATH)llvm-objcopy
 PYTHON3 ?= python3
 SIGN := $(TA_DEV_KIT_DIR)/scripts/sign_encrypt.py
 TA_SIGN_KEY ?= $(TA_DEV_KIT_DIR)/keys/default_ta.pem
+# TA version, 0 by default as in the TA dev kit (ta/mk/ta_dev_kit.mk)
+TA_VERSION := $(or $(CFG_TA_VERSION),0)
 
 # The prebuilt toolchain only ships core/alloc for bare-metal aarch64
 TARGET := aarch64-unknown-none
@@ -74,7 +76,8 @@ ifeq ($(LOG_FEATURE),)
 $(error Invalid CFG_TEE_TA_LOG_LEVEL: '$(CFG_TEE_TA_LOG_LEVEL)')
 endif
 
-CARGO_FLAGS := --features $(LOG_FEATURE)
+# TA_FEATURES: cargo features that the TA Makefile adds
+CARGO_FLAGS := --features $(LOG_FEATURE) $(addprefix --features ,$(TA_FEATURES))
 ifneq ($(PROFILE),debug)
 CARGO_FLAGS += --release
 endif
@@ -130,7 +133,8 @@ $(O)/$(UUID).stripped.elf: ta
 	$(OBJCOPY) --strip-unneeded $(OUTDIR)/ta $@
 
 $(O)/$(UUID).ta: $(O)/$(UUID).stripped.elf
-	$(PYTHON3) $(SIGN) --uuid $(UUID) --key $(TA_SIGN_KEY) --in $< --out $@
+	$(PYTHON3) $(SIGN) --uuid $(UUID) --key $(TA_SIGN_KEY) \
+		--ta-version $(TA_VERSION) --in $< --out $@
 
 clean:
 	rm -rf $(O)

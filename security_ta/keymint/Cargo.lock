@@ -508,6 +508,7 @@ dependencies = [
  "subtle",
  "typenum",
  "x25519-dalek",
+ "zerocopy",
  "zeroize",
 ]
 
@@ -544,6 +545,22 @@ dependencies = [
  "const-oid 0.9.6",
  "der",
  "spki",
+]
+
+[[package]]
+name = "zerocopy"
+version = "0.8.39"
+dependencies = [
+ "zerocopy-derive",
+]
+
+[[package]]
+name = "zerocopy-derive"
+version = "0.8.39"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
 ]
 
 [[package]]
