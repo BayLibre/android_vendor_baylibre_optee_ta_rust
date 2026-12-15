@@ -41,10 +41,9 @@ program that:
 
 - [x] Implementation of `main` equivalent for TA, handling scheduling of incoming requests.
 - [x] Implementation of communication channel between HAL service and TA.
-- [ ] Implementation of communication channel from bootloader to TA.
-  (not implemented: nothing sends the boot info yet, so key operations fail
-  with `HARDWARE_NOT_YET_AVAILABLE`)
-    - [ ] Trigger call to `kmr_ta::KeyMintTa::set_boot_info` on receipt of boot info.
+- [x] Implementation of communication channel from bootloader to TA.
+  (boot info PTA of OP-TEE, see README.md)
+    - [x] Trigger call to `kmr_ta::KeyMintTa::set_boot_info` on receipt of boot info.
 
 The Cuttlefish implementation of the [KeyMint/Rust
 TA](https://cs.android.com/android/platform/superproject/main/+/main:device/google/cuttlefish/host/commands/secure_env/rust/lib.rs)
@@ -60,6 +59,7 @@ be transmitted securely, even in the presence of a subverted version of Android 
 **Checklist:**
 
 - [ ] Implementation of secure communication channel from bootloader to TA.
+  (platform-specific, outside this TA: the bootloader sets the boot info PTA)
 - [ ] Trigger for and population of `kmr_wire::SetBootInfoRequest` message.
 
 ### Authenticators
