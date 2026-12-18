@@ -75,6 +75,29 @@ impl Rsa {
         Ok(obj)
     }
 
+    /// Smallest key size in bytes that can sign in `mode` with a digest
+    fn min_sign_key_size(mode: crypto::rsa::SignMode) -> Option<usize> {
+        match mode {
+            // RFC 8017 9.2
+            crypto::rsa::SignMode::Pkcs1_1_5Padding(digest) => {
+                let prefix = match digest {
+                    Digest::Md5 => 18,
+                    Digest::Sha1 => 15,
+                    _ => 19,
+                };
+                // digest_len() is in bits, and fails for Digest::None: no minimum
+                let len = kmr_common::tag::digest_len(digest).ok()? as usize / 8;
+                Some(prefix + len + crypto::rsa::PKCS1_UNDIGESTED_SIGNATURE_PADDING_OVERHEAD)
+            }
+            // RFC 8017 9.1.1
+            crypto::rsa::SignMode::PssPadding(digest) => {
+                Some(2 * (kmr_common::tag::digest_len(digest).ok()? as usize / 8) + 2)
+            }
+            // Mode has no min limit
+            crypto::rsa::SignMode::NoPadding => None,
+        }
+    }
+
     fn zero_pad_left(data: &[u8], len: usize) -> Result<Vec<u8>, kmr_common::Error> {
         let mut dest = vec_try![0; len]?;
         let padding_len = len - data.len();
@@ -172,6 +195,18 @@ impl crypto::Rsa for Rsa {
         mode: crypto::rsa::SignMode,
     ) -> Result<Box<dyn crypto::AccumulatingOperation>, kmr_common::Error> {
         let key = kmr_common::explicit!(key)?;
+
+        if let Some(min_size) = Rsa::min_sign_key_size(mode) {
+            if key.size() < min_size {
+                return Err(km_err!(
+                    IncompatibleDigest,
+                    "RSA key of {} bytes too small for {:?}, needs {}",
+                    key.size(),
+                    mode,
+                    min_size
+                ));
+            }
+        }
 
         let (sign_algid, digest_algid, max_size) = match mode {
             crypto::rsa::SignMode::NoPadding => Ok((AlgorithmId::RsaNopad, None, None)),
