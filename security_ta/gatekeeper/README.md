@@ -181,6 +181,10 @@ Variables:
   prints TA logs only if built with `CFG_TEE_CORE_TA_TRACE=y`.
 - `TA_SIGN_KEY`: TA signing key (default:
   `$(TA_DEV_KIT_DIR)/keys/default_ta.pem`)
+- `CFG_TA_VERSION`: TA version, signed into the TA (default: 0, as in the TA
+  dev kit). OP-TEE does not load a TA older than the newest it has loaded,
+  and DICE certifies it as the security version of the TA. Production builds
+  set it above 0 and raise it with every TA release
 - `make debug`: Cargo `dev` profile (`opt-level = 0`, debug info, integer
   overflow checks and `debug_assert!`). Use it only to chase a TA bug: the TA
   is bigger and slower, the software crypto in particular, and uses more
@@ -221,4 +225,5 @@ dependency is redirected to the AOSP tree through `[patch.crates-io]` in
    older copy of `gatekeeper.<uid>` after each failed attempt and bypass the
    throttling. It needs RPMB backed storage.
 4. **Signing key**: the TA is signed with the OP-TEE default development key.
-   Production devices need their own `TA_SIGN_KEY`.
+   Production devices need their own `TA_SIGN_KEY`, and a `CFG_TA_VERSION`
+   above 0.
