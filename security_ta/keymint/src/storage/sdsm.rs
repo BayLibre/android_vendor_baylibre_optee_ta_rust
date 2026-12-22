@@ -343,8 +343,8 @@ impl SecureDeletionSecretManager {
         };
         if (key_slot_pos + SECRET_SIZE) > file_size {
             return Err(km_err!(
-                InvalidArgument,
-                "invalid key slot {} would read past end of file of size {}",
+                InvalidKeyBlob,
+                "key slot {} is past the end of the file of size {}",
                 requested_slot,
                 file_size
             ));
@@ -391,7 +391,7 @@ impl keyblob::SecureDeletionSecretManager for SecureDeletionSecretManager {
             RetrieveSecureDeletionSecretFileData::CachedDataFound(data) => Ok(data),
             RetrieveSecureDeletionSecretFileData::DataFoundOnFile(data) => Ok(data),
             RetrieveSecureDeletionSecretFileData::EmptyFileFound(_) => {
-                Err(km_err!(UnknownError, "factory reset secret not found"))
+                Err(km_err!(InvalidKeyBlob, "factory reset secret not found"))
             }
         }
     }
